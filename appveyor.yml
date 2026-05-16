@@ -1,0 +1,46 @@
+image: Visual Studio 2019
+
+platform:
+  - x86
+  - x64
+
+configuration:
+  - Release
+
+environment:
+  matrix:
+    - GENERATOR: "Visual Studio 16 2019"
+
+before_build:
+  - cmd: |
+      if "%PLATFORM%"=="x86" set CMAKE_PLATFORM=Win32
+      if "%PLATFORM%"=="x64" set CMAKE_PLATFORM=x64
+      cmake -H. -B_build -G "%GENERATOR%" -A %CMAKE_PLATFORM% -DCMAKE_BUILD_TYPE=%CONFIGURATION%
+
+build_script:
+  - cmd: cmake --build _build --config %CONFIGURATION%
+
+after_build:
+  - cmd: |
+      cd _build
+      cpack -G WIX -C %CONFIGURATION%
+      cd ..
+
+artifacts:
+  - path: _build\*.msi
+    name: solver-msi
+  - path: _build\*.zip
+    name: solver-source-zip
+  - path: _build\*.tar.gz
+    name: solver-source-tgz
+
+# Публикация происходит только при наличии tag.
+deploy:
+  provider: GitHub
+  auth_token:
+    secure: YOUR_ENCRYPTED_GITHUB_TOKEN_HERE
+  artifact: /.*\.(msi|zip|tar\.gz)/
+  draft: false
+  prerelease: false
+  on:
+    APPVEYOR_REPO_TAG: true
